@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хөгжмийн тэмцээн</title>
+<style>
+:root{--ink:#20264b;--purple:#6d5ce7;--pink:#ff6f91;--yellow:#ffd166;--mint:#5dd6b3;--paper:#f6f5ff}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Segoe UI",sans-serif;background:linear-gradient(135deg,#e9e7ff,#fff2e9);color:var(--ink)}
+header{text-align:center;padding:28px 16px 18px}h1{margin:0;font-size:clamp(28px,5vw,44px);color:#5545c8}header p{margin:8px 0 0;color:#555b7d}
+main{max-width:1050px;margin:auto;padding:12px 18px 40px}.teams{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.team{background:white;border-radius:22px;padding:20px;box-shadow:0 8px 25px #5143a51a;text-align:center;border:3px solid transparent}
+.team:first-child{border-color:#ff9bb0}.team:last-child{border-color:#8cdbce}
+.team input{width:100%;border:1px solid #ddd;border-radius:12px;padding:10px;text-align:center;font-size:19px;font-weight:bold;color:var(--ink)}
+.score{font-size:64px;font-weight:800;margin:8px}.controls{display:flex;justify-content:center;gap:10px}
+button{border:0;border-radius:13px;padding:11px 16px;font-size:16px;font-weight:700;cursor:pointer;background:var(--purple);color:white}
+button:hover{filter:brightness(1.06);transform:translateY(-1px)}button:focus-visible,input:focus-visible{outline:3px solid #222;outline-offset:2px}
+.minus{background:#9aa0b8}.plus{background:#18a889}
+.panel{margin-top:20px;background:#fff;border-radius:22px;padding:22px;box-shadow:0 8px 25px #5143a51a}
+.panel h2{margin:0 0 12px}.tasktop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.task{background:#f4f2ff;border-radius:18px;padding:20px;text-align:center;margin:12px 0}
+.task .emoji{font-size:56px}.task h3{font-size:25px;margin:8px}.task p{font-size:18px;line-height:1.5;margin:8px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:15px}
+.choice{background:#fff;color:var(--ink);border:2px solid #dcd8ff;min-height:62px;font-size:20px}
+.choice.selected{background:#e7e3ff;border-color:var(--purple)}
+.feedback{min-height:28px;font-weight:bold;text-align:center;margin:12px 0;color:#16866f}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.secondary{background:#ff9c55}.dark{background:#41486c}
+.winner{text-align:center;font-size:23px;font-weight:800;color:#d45b83;margin-top:14px}
+footer{text-align:center;color:#6f7390;font-size:13px;padding:20px}
+@media(max-width:600px){.teams{grid-template-columns:1fr}.score{font-size:52px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎵 ХӨГЖМИЙН ТЭМЦЭЭН 🎵</h1>
+  <p>Багаараа бодож, сонсож, хэмнэлээ мэдрээрэй!</p>
+</header>
+<main>
+  <section class="teams">
+    <div class="team">
+      <input id="name1" value="🎸 1-р баг" aria-label="Нэгдүгээр багийн нэр">
+      <div class="score" id="score1">0</div>
+      <div class="controls"><button class="minus" onclick="changeScore(1,-1)">−1</button><button class="plus" onclick="changeScore(1,1)">+1 оноо</button></div>
+    </div>
+    <div class="team">
+      <input id="name2" value="🥁 2-р баг" aria-label="Хоёрдугаар багийн нэр">
+      <div class="score" id="score2">0</div>
+      <div class="controls"><button class="minus" onclick="changeScore(2,-1)">−1</button><button class="plus" onclick="changeScore(2,1)">+1 оноо</button></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="tasktop"><h2>🧠 Даалгавар</h2><strong id="counter">1 / 8</strong></div>
+    <div class="task">
+      <div class="emoji" id="emoji">🎼</div>
+      <h3 id="question">Энэ ямар нот вэ?</h3>
+      <p id="hint">Зургийг ажиглаад зөв хариултыг сонгоорой.</p>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+    </div>
+    <div class="actions">
+      <button class="dark" onclick="previousTask()">← Өмнөх</button>
+      <button class="secondary" onclick="nextTask()">Дараагийн даалгавар →</button>
+      <button onclick="resetGame()">↻ Дахин эхлэх</button>
+    </div>
+    <div class="winner" id="winner"></div>
+  </section>
+  <footer>Багш зөв хариултыг шалгаад тухайн багт оноо нэмнэ.</footer>
+</main>
+<script>
+const tasks = [
+ {emoji:"♩",q:"Энэ ямар нот вэ?",hint:"Нотны дүрсийг ажиглаарай.",choices:["Дөрөвт ноот","Хагас ноот","Бүтэн ноот"],answer:0},
+ {emoji:"𝅗𝅥",q:"Энэ нот хэдэн цохилт үргэлжлэх вэ?",hint:"Хагас ноотын үргэлжлэх хугацааг санаарай.",choices:["1 цохилт","2 цохилт","4 цохилт"],answer:1},
+ {emoji:"𝅝",q:"Бүтэн ноот хэдэн цохилт вэ?",hint:"Бүтэн ноотын хугацааг сонгоорой.",choices:["1 цохилт","2 цохилт","4 цохилт"],answer:2},
+ {emoji:"🎚️",q:"Хөгжмийг маш сул тоглох тэмдэг аль нь вэ?",hint:"Хүчдэл: pp, p, mp, mf, f, ff",choices:["ff","pp","f"],answer:1},
+ {emoji:"🎹",q:"Хөгжмийг чанга тоглохыг аль тэмдэг илэрхийлэх вэ?",hint:"Динамикийн тэмдгийг сонгоорой.",choices:["p","mp","f"],answer:2},
+ {emoji:"🎸 🥁 🎻",q:"Эдгээрээс цохивор хөгжим аль нь вэ?",hint:"Дууг цохиж гаргадаг хөгжмийг сонгоорой.",choices:["Бөмбөр","Хийл","Гитар"],answer:0},
+ {emoji:"👏 👏  🥁",q:"Хэмнэлийг зөв давтаарай.",hint:"Алга ташилт – алга ташилт – бөмбөрийн цохилт.",choices:["👏 👏 🥁","🥁 👏 👏","👏 🥁 👏"],answer:0},
+ {emoji:"𝄽",q:"Энэ ямар тэмдэг вэ?",hint:"Хөгжимд дуугарахгүй байх хугацааг илэрхийлдэг.",choices:["Нот","Пауз","Давталт"],answer:1}
+];
+let current=0, scores=[0,0], answered=false;
+function render(){
+ const t=tasks[current];document.getElementById("counter").textContent=(current+1)+" / "+tasks.length;
+ document.getElementById("emoji").textContent=t.emoji;document.getElementById("question").textContent=t.q;
+ document.getElementById("hint").textContent=t.hint;document.getElementById("feedback").textContent="";
+ const box=document.getElementById("choices");box.innerHTML="";answered=false;
+ t.choices.forEach((c,i)=>{const b=document.createElement("button");b.className="choice";b.textContent=c;b.onclick=()=>check(i,b);box.appendChild(b)});
+}
+function check(i,btn){
+ if(answered)return;answered=true;
+ const correct=i===tasks[current].answer;
+ document.querySelectorAll(".choice").forEach((b,j)=>{b.disabled=true;if(j===tasks[current].answer)b.classList.add("selected")});
+ document.getElementById("feedback").textContent=correct?"🌟 Зөв хариуллаа! Багтаа 1 оноо нэмээрэй.":"Дахин сайн ажиглаарай. Зөв хариулт ногооноор тэмдэглэгдлээ.";
+ if(correct)btn.classList.add("selected");
+}
+function changeScore(team,delta){scores[team-1]=Math.max(0,scores[team-1]+delta);document.getElementById("score"+team).textContent=scores[team-1];showWinner()}
+function showWinner(){const w=document.getElementById("winner");if(scores[0]===scores[1])w.textContent="🤝 Одоогоор тэнцүү байна!";else{const n=scores[0]>scores[1]?document.getElementById("name1").value:document.getElementById("name2").value;w.textContent="🏆 Тэргүүлж буй баг: "+n}}
+function nextTask(){current=(current+1)%tasks.length;render()}
+function previousTask(){current=(current-1+tasks.length)%tasks.length;render()}
+function resetGame(){scores=[0,0];document.getElementById("score1").textContent="0";document.getElementById("score2").textContent="0";current=0;document.getElementById("winner").textContent="";render()}
+render();showWinner();
+</script>
+</body>
+</html>
